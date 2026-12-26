@@ -75,6 +75,10 @@ const TestComponent: React.FC = () => {
 const mockedAsyncStorage = mocked(AsyncStorage);
 
 describe('Cart Context', () => {
+  beforeEach(() => {
+    mockedAsyncStorage.getItem.mockResolvedValue(null);
+  });
+
   afterEach(() => {
     mockedAsyncStorage.setItem.mockClear();
     mockedAsyncStorage.getItem.mockClear();
@@ -187,5 +191,84 @@ describe('Cart Context', () => {
     await wait(() =>
       expect(mockedAsyncStorage.setItem).toHaveBeenCalledTimes(3),
     );
+  });
+
+  it('should increment quantity instead of duplicating when adding a product already in the cart', async () => {
+    const { getByText, getByTestId, queryAllByText } = render(
+      <CartProvider>
+        <TestComponent />
+      </CartProvider>,
+    );
+
+    await act(async () => {
+      fireEvent.press(getByTestId('add-to-cart'));
+    });
+
+    await act(async () => {
+      fireEvent.press(getByTestId('add-to-cart'));
+    });
+
+    await wait(() => expect(getByText('2')).toBeTruthy());
+    expect(queryAllByText('Test product')).toHaveLength(1);
+  });
+
+  it('should store the updated cart in AsyncStorage after adding, incrementing and decrementing', async () => {
+    const { getByTestId } = render(
+      <CartProvider>
+        <TestComponent />
+      </CartProvider>,
+    );
+
+    function lastStoredCart(): Array<{ id: string; quantity: number }> {
+      const { calls } = mockedAsyncStorage.setItem.mock;
+      return JSON.parse(calls[calls.length - 1][1]);
+    }
+
+    await act(async () => {
+      fireEvent.press(getByTestId('add-to-cart'));
+    });
+
+    expect(lastStoredCart()).toEqual([
+      expect.objectContaining({ id: '1234', quantity: 1 }),
+    ]);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('increment'));
+    });
+
+    expect(lastStoredCart()).toEqual([
+      expect.objectContaining({ id: '1234', quantity: 2 }),
+    ]);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('decrement'));
+    });
+
+    expect(lastStoredCart()).toEqual([
+      expect.objectContaining({ id: '1234', quantity: 1 }),
+    ]);
+  });
+
+  it('should remove the product from the cart when decrementing its last unit', async () => {
+    const { getByText, getByTestId, queryByText } = render(
+      <CartProvider>
+        <TestComponent />
+      </CartProvider>,
+    );
+
+    await act(async () => {
+      fireEvent.press(getByTestId('add-to-cart'));
+    });
+
+    await wait(() => expect(getByText('Test product')).toBeTruthy());
+
+    await act(async () => {
+      fireEvent.press(getByTestId('decrement'));
+    });
+
+    await wait(() => expect(queryByText('Test product')).toBeNull());
+
+    const { calls } = mockedAsyncStorage.setItem.mock;
+    expect(JSON.parse(calls[calls.length - 1][1])).toEqual([]);
   });
 });

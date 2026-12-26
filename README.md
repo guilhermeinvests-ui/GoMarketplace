@@ -1,0 +1,107 @@
+# GoMarketplace
+
+A small React Native marketplace app built in March 2021 as Desafio 8
+("Fundamentos do React Native") of Rocketseat's GoStack bootcamp. It lists
+products on a dashboard and lets you build a shopping cart with quantities
+and totals. The cart is persisted locally on the device — there is no real
+backend, no account, and no checkout.
+
+## Stack
+
+- React Native 0.62.2 / React 16.11 / TypeScript 3.8
+- React Navigation 5 (stack navigator: Dashboard → Cart)
+- styled-components 5
+- axios for the product request
+- AsyncStorage for cart persistence
+- json-server as a fake product API (`server.json`)
+- Jest + Testing Library for tests
+
+## How the data works
+
+The app makes a single request: `GET /products`. That endpoint is served by
+[json-server](https://github.com/typicode/json-server) from the `server.json`
+file in this repo (4 placeholder products), so the "backend" is just a local
+process you start alongside the app. Everything else — adding, incrementing,
+decrementing, totals — happens on the device, and the cart is saved to
+AsyncStorage under the `@GoMarketplace:cart` key.
+
+## Prerequisites
+
+- Node.js and Yarn (the repo uses `yarn.lock`). The JavaScript side and the
+  test suite were verified on Node 24.
+- For Android: a JDK 8-era setup with the Android SDK. This project is from
+  2021 and its native toolchain is dated — compile/target SDK 28, min SDK 16,
+  build tools 28.0.3, Gradle 6.0.1, Android Gradle Plugin 3.5.2. A current
+  Android Studio / JDK may refuse to build it without adjustments; use a
+  period-appropriate JDK (8) and SDK 28 if you hit toolchain errors.
+- For iOS: Xcode and CocoaPods on macOS (deployment target iOS 9.0).
+
+> Note: a native Android/iOS build has **not** been verified as part of the
+> latest fix-up pass (no Android SDK / Xcode in that environment). The JS
+> bundle logic, tests, and the fake API were verified; please confirm the
+> native build on your machine.
+
+## Running
+
+Install dependencies:
+
+```sh
+yarn install
+```
+
+Start the fake product API (keep this running in its own terminal):
+
+```sh
+yarn server
+```
+
+This serves `GET http://localhost:3333/products` from `server.json`, bound to
+`0.0.0.0` so emulators and devices on your network can reach it.
+
+Then, in another terminal, start Metro and run the app:
+
+```sh
+yarn start          # Metro bundler
+yarn android        # or: yarn ios
+```
+
+For iOS, install pods first: `cd ios && pod install && cd ..`.
+
+### API address per environment
+
+The base URL lives in `src/services/api.ts` and already handles the two
+simulator/emulator cases:
+
+- **iOS simulator** — `http://localhost:3333` (shares the host network).
+- **Android emulator** — `http://10.0.2.2:3333` (the emulator's alias for
+  your computer).
+- **Physical device** — neither works. Edit `src/services/api.ts` and replace
+  the host with your computer's LAN IP address, e.g.
+  `http://192.168.0.10:3333`, with the phone and computer on the same Wi-Fi
+  network and `yarn server` running.
+
+If the product list comes up empty, the fake API is almost certainly not
+running or not reachable at that address.
+
+## Tests
+
+```sh
+yarn test
+```
+
+This runs the Jest suite: cart hook behavior (add/increment/decrement,
+AsyncStorage persistence, removal at zero quantity), the Dashboard and Cart
+pages, the FloatingCart component, and the API base URL per platform.
+
+## Project layout
+
+```
+src/
+  pages/Dashboard/     product grid + floating cart bar
+  pages/Cart/          cart items, quantities, totals
+  components/FloatingCart/
+  hooks/cart.tsx       cart state + AsyncStorage persistence
+  services/api.ts      axios instance / base URL
+  routes/              stack navigator
+server.json            fake product catalog for json-server
+```

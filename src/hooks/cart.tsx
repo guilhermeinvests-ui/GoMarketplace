@@ -42,70 +42,49 @@ const CartProvider: React.FC = ({ children }) => {
 
   const addToCart = useCallback(
     async (product: Omit<Product, 'quantity'>) => {
-      const alreadyOnCart = !!products.filter(
-        element => element.id === product.id,
-      );
+      const alreadyOnCart = products.some(element => element.id === product.id);
 
-      if (!alreadyOnCart) {
-        setProducts(
-          products.map(element => {
-            if (element.id === product.id) {
-              const updated = element;
-              updated.quantity += 1;
-              return updated;
-            }
-            return element;
-          }),
-        );
-      } else {
-        const data = [...products, { ...product, quantity: 1 }];
-        setProducts(data);
-      }
+      const data = alreadyOnCart
+        ? products.map(element =>
+            element.id === product.id
+              ? { ...element, quantity: element.quantity + 1 }
+              : element,
+          )
+        : [...products, { ...product, quantity: 1 }];
 
-      await AsyncStorage.setItem(
-        '@GoMarketplace:cart',
-        JSON.stringify(products),
-      );
+      setProducts(data);
+      await AsyncStorage.setItem('@GoMarketplace:cart', JSON.stringify(data));
     },
     [products, setProducts],
   );
 
   const increment = useCallback(
     async id => {
-      const data = products.map(element => {
-        if (element.id === id) {
-          const updated = element;
-          updated.quantity += 1;
-          return updated;
-        }
-        return element;
-      });
+      const data = products.map(element =>
+        element.id === id
+          ? { ...element, quantity: element.quantity + 1 }
+          : element,
+      );
 
       setProducts(data);
-      await AsyncStorage.setItem(
-        '@GoMarketplace:cart',
-        JSON.stringify(products),
-      );
+      await AsyncStorage.setItem('@GoMarketplace:cart', JSON.stringify(data));
     },
     [products, setProducts],
   );
 
   const decrement = useCallback(
     async id => {
-      const data = products.map(element => {
-        if (element.id === id) {
-          const updated = element;
-          updated.quantity -= 1;
-          return updated;
-        }
-        return element;
-      });
+      // Decrementing the last unit removes the product from the cart.
+      const data = products
+        .map(element =>
+          element.id === id
+            ? { ...element, quantity: element.quantity - 1 }
+            : element,
+        )
+        .filter(element => element.quantity > 0);
 
       setProducts(data);
-      await AsyncStorage.setItem(
-        '@GoMarketplace:cart',
-        JSON.stringify(products),
-      );
+      await AsyncStorage.setItem('@GoMarketplace:cart', JSON.stringify(data));
     },
     [products, setProducts],
   );
