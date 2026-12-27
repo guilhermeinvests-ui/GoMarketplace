@@ -43,10 +43,15 @@ AsyncStorage under the `@GoMarketplace:cart` key.
   its 0.33.1 artifacts only ever lived on JCenter, which shut down, so the
   debug build could no longer resolve them. `jcenter()` was replaced with
   `mavenCentral()` for the same reason. The app itself is unchanged.
-- The `strip*DebugSymbols` Gradle tasks are disabled in
-  `android/app/build.gradle`: AGP 3.5.2 expects the old NDK toolchain
-  layout that modern NDKs (23+) removed, so stripping fails the build.
-  It is only a size optimization.
+- Native libraries are packaged unstripped (`packagingOptions.doNotStrip`
+  in `android/app/build.gradle`): AGP 3.5.2 strips debug symbols with the
+  old NDK toolchain layout that modern NDKs (23+) removed, so stripping
+  fails the build with "No toolchains found in the NDK toolchains folder".
+  Stripping is only a size optimization. Do not disable the
+  `strip*DebugSymbols` tasks instead — packaging takes the native libs
+  from that task's output, so disabling it ships an APK with no `lib/`
+  entries and the app crashes on launch (`libreactnativejni.so` not
+  found).
 - For iOS: Xcode and CocoaPods on macOS (deployment target iOS 9.0).
 
 > Note: a native Android/iOS build has **not** been verified as part of the
