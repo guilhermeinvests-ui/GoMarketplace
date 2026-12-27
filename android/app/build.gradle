@@ -212,3 +212,14 @@ task copyDownloadableDepsToLibs(type: Copy) {
 }
 
 apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"); applyNativeModulesAppBuildGradle(project)
+
+// AGP 3.5.2 strips native debug symbols with the old NDK toolchain layout
+// (arm-linux-androideabi), which modern NDKs (23+, incl. the one current
+// Android Studio installs) no longer ship, so strip*DebugSymbols fails with
+// "No toolchains found in the NDK toolchains folder". Stripping is only a
+// size optimization; skipping it keeps the build working on a modern NDK.
+tasks.configureEach { task ->
+    if (task.name.startsWith("strip") && task.name.endsWith("DebugSymbols")) {
+        task.enabled = false
+    }
+}
