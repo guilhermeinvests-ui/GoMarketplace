@@ -123,6 +123,19 @@ def enableHermes = project.ext.react.get("enableHermes", false);
 
 android {
     compileSdkVersion rootProject.ext.compileSdkVersion
+    // Pin the NDK this module builds with. AGP 3.5.2 resolves the NDK
+    // strip toolchain using the old layout (arm-linux-androideabi) that
+    // modern NDKs (23+, incl. the one current Android Studio / Flutter
+    // installs) removed, so with only a modern NDK installed the build
+    // fails in stripDebugDebugSymbols with "No toolchains found in the
+    // NDK toolchains folder" -- packagingOptions.doNotStrip alone does
+    // not avoid that, AGP resolves the toolchain before honoring it.
+    // NDK 21.4.7075529 (r21e) still ships that layout. It installs
+    // side-by-side with newer NDKs, which other projects keep using;
+    // AGP 3.5 does not download it automatically, install it once via
+    // SDK Manager (SDK Tools > Show Package Details > NDK (Side by
+    // side) > 21.4.7075529) or sdkmanager "ndk;21.4.7075529".
+    ndkVersion "21.4.7075529"
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
@@ -170,12 +183,11 @@ android {
         pickFirst "lib/arm64-v8a/libc++_shared.so"
         pickFirst "lib/x86/libc++_shared.so"
         pickFirst "lib/x86_64/libc++_shared.so"
-        // AGP 3.5.2 strips native debug symbols with the old NDK toolchain
-        // layout (arm-linux-androideabi), which modern NDKs (23+, incl. the
-        // one current Android Studio installs) no longer ship, so stripping
-        // fails with "No toolchains found in the NDK toolchains folder".
-        // doNotStrip makes the strip task copy the prebuilt .so files as-is
-        // instead. Do NOT disable the strip*DebugSymbols tasks instead:
+        // The prebuilt .so files are packaged unstripped: stripping is only
+        // a size optimization. Note doNotStrip alone does not fix a modern
+        // NDK -- AGP 3.5.2 still resolves the old strip toolchain first and
+        // fails; that is what the ndkVersion pin above is for. Do NOT
+        // disable the strip*DebugSymbols tasks instead:
         // packaging takes the native libs from that task's output, so a
         // disabled task ships an APK with no lib/ entries at all and the
         // app crashes on launch with UnsatisfiedLinkError

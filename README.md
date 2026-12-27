@@ -43,15 +43,23 @@ AsyncStorage under the `@GoMarketplace:cart` key.
   its 0.33.1 artifacts only ever lived on JCenter, which shut down, so the
   debug build could no longer resolve them. `jcenter()` was replaced with
   `mavenCentral()` for the same reason. The app itself is unchanged.
-- Native libraries are packaged unstripped (`packagingOptions.doNotStrip`
-  in `android/app/build.gradle`): AGP 3.5.2 strips debug symbols with the
-  old NDK toolchain layout that modern NDKs (23+) removed, so stripping
-  fails the build with "No toolchains found in the NDK toolchains folder".
-  Stripping is only a size optimization. Do not disable the
-  `strip*DebugSymbols` tasks instead — packaging takes the native libs
-  from that task's output, so disabling it ships an APK with no `lib/`
-  entries and the app crashes on launch (`libreactnativejni.so` not
-  found).
+- You need NDK **21.4.7075529** (r21e) installed side-by-side, pinned via
+  `ndkVersion` in `android/app/build.gradle`. AGP 3.5.2 resolves the NDK
+  strip toolchain using the old layout (`arm-linux-androideabi`) that
+  modern NDKs (23+) removed, so with only a modern NDK installed the
+  build fails in `stripDebugDebugSymbols` with "No toolchains found in
+  the NDK toolchains folder" — `packagingOptions.doNotStrip` alone does
+  not avoid that, AGP resolves the toolchain before honoring it. AGP 3.5
+  does not download the pinned NDK automatically: install it once via
+  SDK Manager (SDK Tools → Show Package Details → NDK (Side by side) →
+  21.4.7075529) or `sdkmanager "ndk;21.4.7075529"`. Newer NDKs for other
+  projects (e.g. Flutter's) stay installed and untouched; the pin only
+  selects 21.4 for this module. Native libraries are also packaged
+  unstripped (`doNotStrip`, stripping is only a size optimization). Do
+  not disable the `strip*DebugSymbols` tasks instead — packaging takes
+  the native libs from that task's output, so disabling it ships an APK
+  with no `lib/` entries and the app crashes on launch
+  (`libreactnativejni.so` not found).
 - For iOS: Xcode and CocoaPods on macOS (deployment target iOS 9.0).
 
 > Note: a native Android/iOS build has **not** been verified as part of the
