@@ -1,0 +1,26 @@
+# GitHub Actions workflow for GoMarketplace (Desafio8_Fundamentos_ReactNative).
+# Guilherme: add this file to the repo as .github/workflows/ci.yml
+# (Matt cannot push workflow files due to GitHub App permissions).
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Run tests
+        run: yarn test
