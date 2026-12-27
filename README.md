@@ -29,11 +29,20 @@ AsyncStorage under the `@GoMarketplace:cart` key.
 
 - Node.js and Yarn (the repo uses `yarn.lock`). The JavaScript side and the
   test suite were verified on Node 24.
-- For Android: a JDK 8-era setup with the Android SDK. This project is from
-  2021 and its native toolchain is dated — compile/target SDK 28, min SDK 16,
-  build tools 28.0.3, Gradle 6.0.1, Android Gradle Plugin 3.5.2. A current
-  Android Studio / JDK may refuse to build it without adjustments; use a
-  period-appropriate JDK (8) and SDK 28 if you hit toolchain errors.
+- For Android: a full JDK 8 (not just a JRE — Gradle needs `javac`) with the
+  Android SDK. This project is from 2021 and its native toolchain is dated —
+  compile/target SDK 28, min SDK 16, build tools 28.0.3, Gradle 6.0.1,
+  Android Gradle Plugin 3.5.2. Gradle uses `JAVA_HOME` over PATH, so make
+  sure `JAVA_HOME` points at JDK 8, not at Android Studio's bundled JDK
+  (17/21 fails with a Groovy `Java7` initialization error). You also need
+  SDK platform 28 and build-tools 28.0.3 installed.
+- On modern Node (17+), Metro needs the legacy OpenSSL provider:
+  `NODE_OPTIONS=--openssl-legacy-provider` when running `yarn start`
+  (PowerShell: `$env:NODE_OPTIONS = "--openssl-legacy-provider"`).
+- Flipper (the debug-only inspector from the RN 0.62 template) was removed:
+  its 0.33.1 artifacts only ever lived on JCenter, which shut down, so the
+  debug build could no longer resolve them. `jcenter()` was replaced with
+  `mavenCentral()` for the same reason. The app itself is unchanged.
 - For iOS: Xcode and CocoaPods on macOS (deployment target iOS 9.0).
 
 > Note: a native Android/iOS build has **not** been verified as part of the
