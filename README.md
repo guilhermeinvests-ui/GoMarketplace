@@ -60,6 +60,15 @@ AsyncStorage under the `@GoMarketplace:cart` key.
   the native libs from that task's output, so disabling it ships an APK
   with no `lib/` entries and the app crashes on launch
   (`libreactnativejni.so` not found).
+- SoLoader is forced to 0.10.4 in `android/build.gradle`. React Native
+  0.62 depends on SoLoader 0.8.0, which assumes system libraries live in
+  `/system/lib` and `/vendor/lib`; on 64-bit-only devices/emulators they
+  live in `lib64` instead, so the app crashes on launch with "couldn't
+  find DSO to load: libreactnativejni.so caused by: ... libc++_shared.so
+  caused by: couldn't find DSO to load: libc.so" even though every `.so`
+  is present in the APK. 0.10.4 is the version Google recommends for
+  this and is API-compatible with React Native 0.62's `SoLoader.init`
+  call.
 - For iOS: Xcode and CocoaPods on macOS (deployment target iOS 9.0).
 
 > Note: a native Android/iOS build has **not** been verified as part of the

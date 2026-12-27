@@ -20,6 +20,20 @@ buildscript {
 }
 
 allprojects {
+    configurations.all {
+        resolutionStrategy {
+            // React Native 0.62 depends on SoLoader 0.8.0, which assumes
+            // system libraries live in /system/lib and /vendor/lib. On
+            // 64-bit-only devices/emulators they live in lib64 instead, so
+            // the app crashes on launch with "couldn't find DSO to load:
+            // libreactnativejni.so caused by: ... libc++_shared.so caused
+            // by: couldn't find DSO to load: libc.so" even though every
+            // .so is present in the APK. Force the fixed SoLoader that
+            // Google recommends for this (0.10.4+); it is API-compatible
+            // with the SoLoader.init call React Native 0.62 makes.
+            force "com.facebook.soloader:soloader:0.10.4"
+        }
+    }
     repositories {
         mavenLocal()
         maven {
